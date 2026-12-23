@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nộp bài trực tuyến</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 480px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.35rem; }
+    p.desc { margin: 0 0 20px; color: #94a3b8; font-size: 0.92rem; }
+    .field { margin-bottom: 14px; }
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    label { font-size: 0.9rem; font-weight: 600; }
+    .reload-btn {
+      width: auto;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #334155;
+      color: #e2e8f0;
+      border-radius: 6px;
+    }
+    .reload-btn:hover:not(:disabled) { background: #475569; }
+    input[type="text"], input[type="file"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.95rem;
+    }
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+    small.hint { display: block; margin-top: 5px; color: #94a3b8; font-size: 0.8rem; }
+    button[type="submit"] {
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 8px;
+      background: #0284c7;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button[type="submit"]:hover:not(:disabled) { background: #0369a1; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .status {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+      word-break: break-word;
+    }
+	footer.copyright {
+		margin-top: 18px;
+		padding-top: 12px;
+		border-top: 1px solid #334155;
+		text-align: center;
+		color: #64748b;
+		font-size: 0.78rem;
+	}
+    .status.ok { display: block; background: #064e3b; color: #a7f3d0; border: 1px solid #10b981; }
+    .status.err { display: block; background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Nộp bài</h1>
+    <p class="desc">Bài nộp sẽ được lưu vào thư mục <b>Số báo danh</b> bên trong thư mục <b>Kỳ thi</b>.</p>
+
+    <form id="submitForm">
+      <div class="field">
+        <div class="label-row">
+          <label for="examName">Kỳ thi *</label>
+          <button type="button" class="reload-btn" id="reloadExamsBtn">Tải lại kỳ thi</button>
+        </div>
+        <input
+          type="text"
+          id="examName"
+          list="examList"
+          required
+          placeholder="Chọn thư mục kỳ thi hoặc nhập tên kỳ thi mới"
+        />
+        <datalist id="examList"></datalist>
+        <small class="hint" id="examHint">Đang tải danh sách thư mục kỳ thi...</small>
+      </div>
+
+      <div class="field">
+        <label for="studentId">Số báo danh *</label>
+        <input type="text" id="studentId" required placeholder="VD: 110125" />
+      </div>
+
+      <div class="field">
+        <label for="studentName">Họ và tên *</label>
+        <input type="text" id="studentName" required placeholder="VD: Nguyễn Văn A" />
+      </div>
+
+      <div class="field">
+        <label for="studentClass">Lớp</label>
+        <input type="text" id="studentClass" placeholder="VD: 11A1" />
+      </div>
+
+      <div class="field">
+        <label for="fileInput">Chọn file nén bài nộp * (tối đa ~25MB)</label>
+        <input type="file" id="fileInput" required />
+      </div>
+
+      <button type="submit" id="submitBtn">Gửi bài</button>
+    </form>
+
+    <div id="statusBox" class="status"></div>
+	<footer class="copyright">&copy; 2026 Le Tan Loc. All rights reserved.
+</footer>
+
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwVxtACEntI52jyQmXW7DV2BhLI0eFDHiUHLvQmQuXhIR8lRTFbU_G_ePEwjKLwdL4s/exec";
+    const MAX_SIZE_BYTES = 25 * 1024 * 1024;
+
+    const form = document.getElementById("submitForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const reloadExamsBtn = document.getElementById("reloadExamsBtn");
+    const statusBox = document.getElementById("statusBox");
+    const examInputEl = document.getElementById("examName");
+    const examListEl = document.getElementById("examList");
+    const examHintEl = document.getElementById("examHint");
+
+    function showStatus(type, msg) {
+      statusBox.className = "status " + type;
+      statusBox.innerHTML = msg;
+    }
+
+    function escapeHtmlAttr(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    async function loadExams() {
+      if (!SCRIPT_URL.startsWith("https://script.google.com/")) {
+        examHintEl.textContent = "Chưa cấu hình SCRIPT_URL hợp lệ.";
+        return;
+      }
+
+      reloadExamsBtn.disabled = true;
+      examHintEl.textContent = "Đợi vài giây - đang đồng bộ danh sách thư mục kỳ thi...";
+
+      try {
+        const res = await fetch(SCRIPT_URL, { method: "GET" });
+        const data = await res.json();
+
+        if (data.success && Array.isArray(data.exams)) {
+          examListEl.innerHTML = data.exams
+            .map((name) => `<option value="${escapeHtmlAttr(name)}"></option>`)
+            .join("");
+
+          examHintEl.textContent = data.exams.length
+            ? `Có sẵn ${data.exams.length} kỳ thi. Chọn hoặc nhập tên kỳ thi mới.`
+            : "Chưa có thư mục kỳ thi nào. Nhập tên kỳ thi để tự tạo thư mục mới.";
+        } else {
+          examHintEl.textContent = "Không tải được danh sách tự động. Bạn vẫn có thể nhập tên kỳ thi.";
+        }
+      } catch {
+        examHintEl.textContent = "Không tải được danh sách tự động. Bạn vẫn có thể nhập tên kỳ thi.";
+      } finally {
+        reloadExamsBtn.disabled = false;
+      }
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || "");
+          const base64 = result.split(",")[1];
+          if (!base64) return reject(new Error("Không đọc được nội dung file."));
+          resolve(base64);
+        };
+        reader.onerror = () => reject(new Error("Lỗi khi đọc file từ thiết bị."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    reloadExamsBtn.addEventListener("click", loadExams);
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      statusBox.className = "status";
+
+      const examName = examInputEl.value.trim();
+      const studentId = document.getElementById("studentId").value.trim();
+      const studentName = document.getElementById("studentName").value.trim();
+      const studentClass = document.getElementById("studentClass").value.trim();
+      const file = document.getElementById("fileInput").files[0];
+
+      if (!examName || !studentId || !studentName || !file) {
+        showStatus("err", "Vui lòng nhập đầy đủ kỳ thi, số báo danh, họ tên và chọn tệp.");
+        return;
+      }
+
+      if (file.size > MAX_SIZE_BYTES) {
+        showStatus("err", "File quá lớn (vượt quá 25MB). Hãy nén hoặc chọn file nhỏ hơn.");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Đang tải lên...";
+
+      try {
+        const base64Data = await readFileAsBase64(file);
+
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            examName,
+            studentId,
+            studentName,
+            studentClass,
+            fileName: file.name,
+            mimeType: file.type || "application/octet-stream",
+            base64Data
+          })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          showStatus(
+            "ok",
+            `Đã lưu file <b>${data.fileName}</b> vào thư mục <b>${data.folderPath}</b>.`
+          );
+          form.reset();
+          loadExams();
+        } else {
+          showStatus("err", data.message || "Nộp bài thất bại.");
+        }
+      } catch (err) {
+        showStatus("err", "Không thể gửi bài: " + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Gửi bài";
+      }
+    });
+
+    loadExams();
+  </script>
+</body>
+</html>
