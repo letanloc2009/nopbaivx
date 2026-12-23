@@ -95,23 +95,23 @@
 <body>
   <div class="card">
     <h1>Nộp bài</h1>
-    <p class="desc">Bài nộp sẽ được lưu vào thư mục <b>Số báo danh</b> bên trong thư mục <b>Kỳ thi</b>.</p>
+    <p class="desc">Bài nộp sẽ được lưu vào thư mục <b>Số báo danh</b> bên trong thư mục <b>Kì thi</b>.</p>
 
     <form id="submitForm">
       <div class="field">
         <div class="label-row">
-          <label for="examName">Kỳ thi *</label>
-          <button type="button" class="reload-btn" id="reloadExamsBtn">Tải lại kỳ thi</button>
+          <label for="examName">Kì thi *</label>
+          <button type="button" class="reload-btn" id="reloadExamsBtn">Tải lại kì thi</button>
         </div>
         <input
           type="text"
           id="examName"
           list="examList"
           required
-          placeholder="Chọn thư mục kỳ thi hoặc nhập tên kỳ thi mới"
+          placeholder="Chọn thư mục kì thi hoặc nhập tên kì thi mới"
         />
         <datalist id="examList"></datalist>
-        <small class="hint" id="examHint">Đang tải danh sách thư mục kỳ thi...</small>
+        <small class="hint" id="examHint">Đang tải danh sách thư mục kì thi...</small>
       </div>
 
       <div class="field">
@@ -175,7 +175,7 @@
       }
 
       reloadExamsBtn.disabled = true;
-      examHintEl.textContent = "Đợi vài giây - đang đồng bộ danh sách thư mục kỳ thi...";
+      examHintEl.textContent = "Đợi vài giây - đang đồng bộ danh sách thư mục kì thi...";
 
       try {
         const res = await fetch(SCRIPT_URL, { method: "GET" });
@@ -187,13 +187,13 @@
             .join("");
 
           examHintEl.textContent = data.exams.length
-            ? `Có sẵn ${data.exams.length} kỳ thi. Chọn hoặc nhập tên kỳ thi mới.`
-            : "Chưa có thư mục kỳ thi nào. Nhập tên kỳ thi để tự tạo thư mục mới.";
+            ? `Có sẵn ${data.exams.length} kì thi. Chọn hoặc nhập tên kì thi mới.`
+            : "Chưa có thư mục kì thi nào. Nhập tên kì thi để tự tạo thư mục mới.";
         } else {
-          examHintEl.textContent = "Không tải được danh sách tự động. Bạn vẫn có thể nhập tên kỳ thi.";
+          examHintEl.textContent = "Không tải được danh sách tự động. Bạn vẫn có thể nhập tên kì thi.";
         }
       } catch {
-        examHintEl.textContent = "Không tải được danh sách tự động. Bạn vẫn có thể nhập tên kỳ thi.";
+        examHintEl.textContent = "Không tải được danh sách tự động. Bạn vẫn có thể nhập tên kì thi.";
       } finally {
         reloadExamsBtn.disabled = false;
       }
@@ -226,7 +226,7 @@
       const file = document.getElementById("fileInput").files[0];
 
       if (!examName || !studentId || !studentName || !file) {
-        showStatus("err", "Vui lòng nhập đầy đủ kỳ thi, số báo danh, họ tên và chọn tệp.");
+        showStatus("err", "Vui lòng nhập đầy đủ kì thi, số báo danh, họ tên và chọn tệp.");
         return;
       }
 
